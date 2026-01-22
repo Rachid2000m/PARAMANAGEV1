@@ -1,0 +1,5 @@
+{
+  "name": "V1 Parapharma Manager",
+  "description": "Système de gestion complet pour parapharmacie avec gestion multi-tenant, stocks, ventes et tableaux de bord.",
+  "requestFramePermissions": []
+}
