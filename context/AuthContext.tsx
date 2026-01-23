@@ -75,7 +75,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (initialSession) {
           setSession(initialSession);
           setUser(initialSession.user);
-          await fetchProfileAndPharmacy(initialSession.user.id);
+          // On attend le profil, mais on ajoute un timeout de sécurité
+          await Promise.race([
+            fetchProfileAndPharmacy(initialSession.user.id),
+            new Promise(resolve => setTimeout(resolve, 5000)) // 5s max pour le profil
+          ]);
         }
       } catch (err) {
         console.error("Erreur initialisation auth:", err);
@@ -97,17 +101,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setSession(currentSession);
       setUser(currentSession?.user ?? null);
       
-      // On ne déclenche le chargement visuel QUE si l'utilisateur change réellement (login/logout)
-      // et non pour un simple rafraîchissement de token (TOKEN_REFRESHED)
+      if (event === 'SIGNED_OUT') {
+        setProfile(null);
+        setPharmacy(null);
+        setLoading(false);
+        return;
+      }
+
+      // On ne déclenche le chargement visuel QUE si l'utilisateur change réellement (login)
       if (newUser && newUser !== prevUser) {
         if (!isInitialLoad.current) setLoading(true);
         await fetchProfileAndPharmacy(newUser);
         setLoading(false);
-      } else if (!newUser) {
-        setProfile(null);
-        setPharmacy(null);
-        setLoading(false);
-      }
+      } 
     });
 
     return () => {
@@ -116,15 +122,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [fetchProfileAndPharmacy, user?.id]);
 
   const signOut = async () => {
-    setLoading(true);
+    // On n'active pas le loading ici pour permettre une sortie immédiate en cas de problème UI
     try {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) console.warn("Supabase signOut error:", error);
+    } catch (err) {
+      console.warn("Supabase signOut exception:", err);
+    } finally {
+      // Force le nettoyage local quoi qu'il arrive
       setSession(null);
       setUser(null);
       setProfile(null);
       setPharmacy(null);
-    } finally {
-      setLoading(false);
+      localStorage.clear(); // Nettoyage de sécurité
     }
   };
 

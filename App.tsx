@@ -13,7 +13,7 @@ import SetupPharmacy from './pages/SetupPharmacy';
 import { AlertTriangle, Loader2, LogOut, RefreshCcw } from 'lucide-react';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { session, pharmacy, loading, signOut } = useAuth();
+  const { session, pharmacy, loading } = useAuth();
   const [showRetry, setShowRetry] = useState(false);
 
   // Affiche un bouton de secours après 3 secondes de chargement
@@ -26,6 +26,17 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
     }
     return () => clearTimeout(timer);
   }, [loading]);
+
+  const handleForceLogout = () => {
+    // Nettoyage forcé du stockage local pour supprimer les tokens invalides
+    localStorage.clear();
+    sessionStorage.clear();
+    window.location.reload();
+  };
+
+  const handleReload = () => {
+    window.location.reload();
+  };
 
   if (loading) {
     return (
@@ -40,14 +51,16 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
             </p>
             <div className="flex space-x-3">
               <button 
-                onClick={() => window.location.reload()}
-                className="flex items-center px-4 py-2 bg-white border border-gray-200 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 shadow-sm"
+                type="button"
+                onClick={handleReload}
+                className="flex items-center px-4 py-2 bg-white border border-gray-200 rounded-md text-sm font-medium text-gray-600 hover:bg-gray-50 shadow-sm transition-colors cursor-pointer"
               >
                 <RefreshCcw className="h-4 w-4 mr-2" /> Actualiser
               </button>
               <button 
-                onClick={() => signOut()}
-                className="flex items-center px-4 py-2 bg-red-50 border border-red-100 rounded-md text-sm font-medium text-red-600 hover:bg-red-100 shadow-sm"
+                type="button"
+                onClick={handleForceLogout}
+                className="flex items-center px-4 py-2 bg-red-50 border border-red-100 rounded-md text-sm font-medium text-red-600 hover:bg-red-100 shadow-sm transition-colors cursor-pointer"
               >
                 <LogOut className="h-4 w-4 mr-2" /> Déconnexion
               </button>
